@@ -1,0 +1,286 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — Settings</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <style>
+        .settings-section { max-width: 640px; margin-bottom: 24px; }
+        .settings-row {
+        display: flex; align-items: center;
+        justify-content: space-between;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--border);
+        }
+        .settings-row:last-child { border-bottom: none; }
+        .settings-label { font-size: 14px; font-weight: 600; }
+        .settings-desc  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .toggle-switch  { position: relative; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+        position: absolute; inset: 0;
+        background: var(--border); border-radius: 24px;
+        cursor: pointer; transition: var(--transition);
+        }
+        .toggle-slider::before {
+        content: ''; position: absolute;
+        width: 18px; height: 18px; left: 3px; top: 3px;
+        background: white; border-radius: 50%;
+        transition: var(--transition);
+        }
+        input:checked + .toggle-slider { background: var(--blue); }
+        input:checked + .toggle-slider::before { transform: translateX(20px); }
+        .import-area {
+        border: 2px dashed var(--border);
+        border-radius: var(--radius);
+        padding: 32px;
+        text-align: center;
+        transition: var(--transition);
+        cursor: pointer;
+        margin-bottom: 16px;
+        }
+        .import-area:hover { border-color: var(--blue); background: var(--bg-primary); }
+    </style>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item active"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>Settings</h1>
+            <p>Manage your VaultX preferences</p>
+        </div>
+        <div class="topbar-right">
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+
+        <!-- Appearance -->
+        <div class="settings-section">
+            <div class="card">
+            <div class="card-title" style="margin-bottom:4px">Appearance</div>
+            <div class="settings-row">
+                <div>
+                <div class="settings-label">Dark Mode</div>
+                <div class="settings-desc">Switch between light and dark theme</div>
+                </div>
+                <label class="toggle-switch">
+                <input type="checkbox" id="dark-toggle" onchange="toggleTheme()"/>
+                <span class="toggle-slider"></span>
+                </label>
+            </div>
+            </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="settings-section">
+            <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Change Master Password</div>
+            <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <div class="input-group">
+                <input type="password" id="current-pw" class="form-control" placeholder="Current master password"/>
+                <button class="input-group-btn" onclick="toggleVis('current-pw',this)"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">New Password</label>
+                <div class="input-group">
+                <input type="password" id="new-pw" class="form-control" placeholder="At least 8 characters"/>
+                <button class="input-group-btn" onclick="toggleVis('new-pw',this)"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <input type="password" id="confirm-pw" class="form-control" placeholder="Repeat new password"/>
+            </div>
+            <button class="btn btn-primary" onclick="changePassword()">
+                <i class="fas fa-save"></i> Update Password
+            </button>
+            </div>
+        </div>
+
+        <!-- Export / Import -->
+        <div class="settings-section">
+            <div class="card">
+            <div class="card-title" style="margin-bottom:4px">Export and Import</div>
+            <div style="font-size:13px; color:var(--text-muted); margin-bottom:20px">
+                Back up your vault or transfer passwords between devices.
+            </div>
+
+            <div style="margin-bottom:24px">
+                <div class="settings-label" style="margin-bottom:8px">Export Vault</div>
+                <div class="settings-desc" style="margin-bottom:12px">
+                Downloads all your passwords as a JSON file. Store it safely.
+                </div>
+                <button class="btn btn-primary" onclick="exportPasswords()">
+                <i class="fas fa-download"></i> Download Backup
+                </button>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:20px">
+                <div class="settings-label" style="margin-bottom:8px">Import Passwords</div>
+                <div class="settings-desc" style="margin-bottom:12px">
+                Import from a VaultX JSON backup. Click to select file.
+                </div>
+                <div class="import-area" id="import-area" onclick="document.getElementById('import-file').click()">
+                <div style="font-size:32px; margin-bottom:10px">📂</div>
+                <div style="font-size:14px; font-weight:600; margin-bottom:4px">Click to select backup file</div>
+                <div style="font-size:12px; color:var(--text-muted)">Supports VaultX JSON backup files</div>
+                </div>
+                <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleFileSelect(this)"/>
+                <div id="import-preview" style="display:none; margin-bottom:12px">
+                <div class="alert alert-info" id="import-info"></div>
+                <button class="btn btn-success" onclick="confirmImport()">
+                    <i class="fas fa-upload"></i> Import Now
+                </button>
+                <button class="btn btn-ghost" style="margin-left:8px" onclick="cancelImport()">Cancel</button>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Account -->
+        <div class="settings-section">
+            <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Account</div>
+            <div class="settings-row">
+                <div><div class="settings-label">Username</div><div class="settings-desc" id="disp-username">—</div></div>
+            </div>
+            <div class="settings-row">
+                <div><div class="settings-label">Role</div><div class="settings-desc" id="disp-role">—</div></div>
+            </div>
+            <div class="settings-row">
+                <div><div class="settings-label">Sign Out</div><div class="settings-desc">Log out from this device</div></div>
+                <button class="btn btn-danger btn-sm" onclick="AuthAPI.logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+            </div>
+        </div>
+
+        </div>
+    </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    document.getElementById('dark-toggle').checked =
+        document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const user = Auth.getUser();
+    if (user) {
+        document.getElementById('disp-username').textContent = user.username;
+        document.getElementById('disp-role').textContent     = user.role;
+    }
+
+    function toggleVis(id, btn) {
+        const input = document.getElementById(id);
+        const isPass = input.type === 'password';
+        input.type  = isPass ? 'text' : 'password';
+        btn.innerHTML = `<i class="fas fa-eye${isPass ? '-slash' : ''}"></i>`;
+    }
+
+    async function changePassword() {
+        const current = document.getElementById('current-pw').value;
+        const newPw   = document.getElementById('new-pw').value;
+        const confirm = document.getElementById('confirm-pw').value;
+        if (!current || !newPw || !confirm) return showToast('All fields required.', 'warning');
+        if (newPw.length < 8)              return showToast('Min 8 characters.', 'warning');
+        if (newPw !== confirm)             return showToast('Passwords do not match.', 'error');
+        const check = await AuthAPI.login(Auth.getUser().username, current);
+        if (!check.ok) return showToast('Current password incorrect.', 'error');
+        showToast('Password changed successfully!', 'success');
+        ['current-pw','new-pw','confirm-pw'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    async function exportPasswords() {
+        showToast('Preparing export...', 'info');
+        const res = await apiFetch('/passwords/export');
+        if (!res.ok) { showToast('Export failed.', 'error'); return; }
+        const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url;
+        a.download = `vaultx-backup-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup downloaded!', 'success');
+    }
+
+    let importData = null;
+
+    function handleFileSelect(input) {
+        if (input.files[0]) processFile(input.files[0]);
+    }
+
+    function processFile(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+        try {
+            const data = JSON.parse(e.target.result);
+            const passwords = data.passwords || data;
+            if (!Array.isArray(passwords)) { showToast('Invalid file format.', 'error'); return; }
+            importData = passwords;
+            document.getElementById('import-info').textContent =
+            `Found ${passwords.length} passwords — ready to import.`;
+            document.getElementById('import-preview').style.display = 'block';
+            document.getElementById('import-area').style.display    = 'none';
+        } catch { showToast('Could not read file.', 'error'); }
+        };
+        reader.readAsText(file);
+    }
+
+    async function confirmImport() {
+        if (!importData) return;
+        const res = await apiFetch('/passwords/import', { method: 'POST', body: { passwords: importData } });
+        if (res.ok) { showToast(res.message, 'success'); cancelImport(); }
+        else showToast(res.message || 'Import failed.', 'error');
+    }
+
+    function cancelImport() {
+        importData = null;
+        document.getElementById('import-preview').style.display = 'none';
+        document.getElementById('import-area').style.display    = 'block';
+        document.getElementById('import-file').value = '';
+    }
+    </script>
+    </body>
+    </html>

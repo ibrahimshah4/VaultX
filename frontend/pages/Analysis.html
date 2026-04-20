@@ -1,0 +1,235 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — Security Analysis</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .personality-card {
+        background: linear-gradient(135deg, var(--navy), var(--blue-dark));
+        border-radius: var(--radius-lg);
+        padding: 32px;
+        color: white;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        }
+        .personality-emoji { font-size: 56px; }
+        .personality-type  { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+        .personality-desc  { font-size: 14px; opacity: 0.8; margin-bottom: 10px; }
+        .personality-advice{ font-size: 13px; background: rgba(255,255,255,0.1); border-radius: 8px; padding: 10px 14px; }
+        .pattern-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+        }
+        .pattern-row:last-child { border-bottom: none; }
+        .pattern-left { display: flex; align-items: center; gap: 12px; }
+        .pattern-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .suggestion-item {
+        padding: 14px 18px;
+        border-radius: var(--radius-sm);
+        margin-bottom: 10px;
+        font-size: 14px;
+        border-left: 4px solid;
+        background: var(--bg-primary);
+        }
+    </style>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item active"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>Security Analysis</h1>
+            <p>Your personal password behavior report</p>
+        </div>
+        <div class="topbar-right">
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+
+        <!-- Personality Card -->
+        <div class="personality-card" id="personality-card">
+            <div class="personality-emoji" id="p-emoji">🔄</div>
+            <div style="flex:1">
+            <div class="personality-type" id="p-type">Analyzing...</div>
+            <div class="personality-desc"  id="p-desc">Please wait while we analyze your vault.</div>
+            <div class="personality-advice" id="p-advice"></div>
+            </div>
+            <div style="text-align:center">
+            <div style="font-size:48px; font-weight:900; color:white" id="p-score">—</div>
+            <div style="font-size:12px; opacity:0.6">Security Score</div>
+            </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="stats-grid" style="margin-bottom:24px">
+            <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            <div><div class="stat-number" id="a-strong">—</div><div class="stat-label">Strong</div></div>
+            </div>
+            <div class="stat-card">
+            <div class="stat-icon amber"><i class="fas fa-minus-circle"></i></div>
+            <div><div class="stat-number" id="a-medium">—</div><div class="stat-label">Medium</div></div>
+            </div>
+            <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+            <div><div class="stat-number" id="a-weak">—</div><div class="stat-label">Weak</div></div>
+            </div>
+            <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-clone"></i></div>
+            <div><div class="stat-number" id="a-reused">—</div><div class="stat-label">Reused</div></div>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px">
+
+            <!-- Pattern Detection -->
+            <div class="card">
+            <div class="card-title" style="margin-bottom:20px">🔍 Pattern Detection</div>
+            <div id="patterns-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+            </div>
+            </div>
+
+            <!-- Chart -->
+            <div class="card">
+            <div class="card-title" style="margin-bottom:20px">📊 Strength Distribution</div>
+            <canvas id="analysis-chart" height="220"></canvas>
+            </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="card">
+            <div class="card-title" style="margin-bottom:20px">💡 Action Items</div>
+            <div id="action-items">
+            <div class="loading-overlay"><div class="spinner"></div></div>
+            </div>
+        </div>
+
+        </div>
+    </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    async function loadAnalysis() {
+        const res = await AnalysisAPI.myReport();
+        if (!res.ok) { showToast('Failed to load analysis.', 'error'); return; }
+
+        const r = res.report;
+
+        // Personality
+        document.getElementById('p-emoji').textContent  = r.personality?.emoji || '👤';
+        document.getElementById('p-type').textContent   = r.personality?.type || 'Unknown';
+        document.getElementById('p-desc').textContent   = r.personality?.description || '';
+        document.getElementById('p-advice').textContent = r.personality?.advice || '';
+        document.getElementById('p-score').textContent  = r.security_score;
+
+        // Stats
+        document.getElementById('a-strong').textContent = r.strong;
+        document.getElementById('a-medium').textContent = r.medium;
+        document.getElementById('a-weak').textContent   = r.weak;
+        document.getElementById('a-reused').textContent = r.reused_passwords?.length || 0;
+
+        // Patterns
+        const patterns = r.patterns || {};
+        const patternDefs = [
+        { key: 'birth_year',    label: 'Birth Year Pattern',    icon: '📅', color: 'var(--warning)' },
+        { key: 'keyboard_walk', label: 'Keyboard Walk',         icon: '⌨️', color: 'var(--danger)' },
+        { key: 'dictionary',    label: 'Dictionary Word',       icon: '📖', color: 'var(--warning)' },
+        { key: 'platform_name', label: 'Platform Name Used',    icon: '🏷️', color: 'var(--warning)' },
+        { key: 'old_password',  label: 'Outdated Passwords',    icon: '🕐', color: 'var(--blue)' },
+        ];
+
+        document.getElementById('patterns-list').innerHTML = patternDefs.map(p => {
+        const count   = patterns[p.key] || 0;
+        const hasIssue = count > 0;
+        return `
+            <div class="pattern-row">
+            <div class="pattern-left">
+                <div class="pattern-icon" style="background:${hasIssue ? p.color + '22' : 'var(--success-light)'}">
+                ${p.icon}
+                </div>
+                <div>
+                <div style="font-size:14px; font-weight:600">${p.label}</div>
+                <div style="font-size:12px; color:var(--text-muted)">${count} password${count !== 1 ? 's' : ''} affected</div>
+                </div>
+            </div>
+            <span class="badge badge-${hasIssue ? 'danger' : 'success'}">${hasIssue ? 'Found' : 'Clean'}</span>
+            </div>`;
+        }).join('');
+
+        // Chart
+        new Chart(document.getElementById('analysis-chart'), {
+        type: 'bar',
+        data: {
+            labels  : ['Strong', 'Medium', 'Weak'],
+            datasets: [{
+            data           : [r.strong, r.medium, r.weak],
+            backgroundColor: ['#1E7145', '#C55A11', '#C00000'],
+            borderRadius   : 8,
+            borderWidth    : 0,
+            }],
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales : { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+        });
+
+        // Suggestions
+        document.getElementById('action-items').innerHTML = (r.suggestions || []).map(s => {
+        const type = s.startsWith('🚨') ? 'danger' : s.startsWith('⚠️') ? 'warning' : s.startsWith('🏆') ? 'success' : 'info';
+        const color = { danger: 'var(--danger)', warning: 'var(--warning)', success: 'var(--success)', info: 'var(--blue)' }[type];
+        return `<div class="suggestion-item" style="border-color:${color}; color:var(--text-primary)">${s}</div>`;
+        }).join('');
+    }
+
+    loadAnalysis();
+    </script>
+    </body>
+    </html>

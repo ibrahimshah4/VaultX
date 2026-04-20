@@ -1,0 +1,138 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — Audit Log</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item active"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>Audit Log</h1>
+            <p>Every action recorded for your security</p>
+        </div>
+        <div class="topbar-right">
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+        <div class="card">
+            <div class="card-header">
+            <div class="card-title">Activity History</div>
+            <span id="log-count" class="badge badge-blue">Loading...</span>
+            </div>
+            <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>Time</th>
+                </tr>
+                </thead>
+                <tbody id="audit-body">
+                <tr><td colspan="3" style="text-align:center; padding:32px">
+                    <div class="spinner" style="margin:0 auto"></div>
+                </td></tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+        </div>
+    </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    const actionConfig = {
+        LOGIN          : { icon: 'fa-sign-in-alt',  color: 'var(--success)', label: 'Login' },
+        LOGIN_FAILED   : { icon: 'fa-times-circle', color: 'var(--danger)',  label: 'Failed Login' },
+        LOGOUT         : { icon: 'fa-sign-out-alt', color: 'var(--blue)',    label: 'Logout' },
+        REGISTER       : { icon: 'fa-user-plus',    color: 'var(--blue)',    label: 'Register' },
+        PASSWORD_ADDED : { icon: 'fa-plus-circle',  color: 'var(--success)', label: 'Password Added' },
+        PASSWORD_VIEWED: { icon: 'fa-eye',          color: 'var(--blue)',    label: 'Password Viewed' },
+        PASSWORD_UPDATED:{ icon: 'fa-edit',         color: 'var(--warning)', label: 'Password Updated' },
+        PASSWORD_DELETED:{ icon: 'fa-trash',        color: 'var(--danger)',  label: 'Password Deleted' },
+        PASSWORD_COPIED: { icon: 'fa-copy',         color: 'var(--purple)',  label: 'Password Copied' },
+        PASSWORD_CHANGED:{ icon: 'fa-key',          color: 'var(--warning)', label: 'Master PW Changed' },
+    };
+
+    async function loadAuditLog() {
+        const res = await apiFetch('/auth/me');
+        if (!res.ok) return;
+
+        const userId = res.user.id;
+        const logs   = await apiFetch(`/admin/audit-log`);
+
+        // For regular users, filter to their own logs
+        const userLogs = (Auth.isAdmin() ? logs.logs : (logs.logs || []).filter(l => l.user_id === userId)) || [];
+
+        document.getElementById('log-count').textContent = `${userLogs.length} entries`;
+
+        const tbody = document.getElementById('audit-body');
+        if (!userLogs.length) {
+        tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No activity yet</div></div></td></tr>`;
+        return;
+        }
+
+        tbody.innerHTML = userLogs.map(log => {
+        const cfg  = actionConfig[log.action] || { icon: 'fa-circle', color: 'var(--text-muted)', label: log.action };
+        const time = new Date(log.timestamp).toLocaleString();
+        return `
+            <tr>
+            <td>
+                <div style="display:flex; align-items:center; gap:10px">
+                <div style="width:32px; height:32px; border-radius:8px; background:${cfg.color}22; display:flex; align-items:center; justify-content:center">
+                    <i class="fas ${cfg.icon}" style="color:${cfg.color}; font-size:13px"></i>
+                </div>
+                <span style="font-weight:600">${cfg.label}</span>
+                </div>
+            </td>
+            <td style="color:var(--text-secondary)">${log.details || '—'}</td>
+            <td style="color:var(--text-muted); font-size:12px; white-space:nowrap">${time}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    loadAuditLog();
+    </script>
+    </body>
+    </html>

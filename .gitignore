@@ -1,0 +1,39 @@
+# ============================================================
+# VaultX — .gitignore
+# Files and folders Git should NEVER track or upload
+# ============================================================
+
+# Node.js packages — reinstall anytime with "npm install"
+node_modules/
+
+# Secret environment variables — NEVER upload
+.env
+
+# SQLite database files — contain real user data
+*.db
+*.db-shm
+*.db-wal
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# VS Code settings
+.vscode/
+
+
+
+
+
+
+
+
+
+
+
+# node_modules/
+# .env
+# *.db
+# *.db-shm
+# *.db-wal
+# .DS_Store

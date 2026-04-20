@@ -1,0 +1,195 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — Achievements</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <style>
+        .achievements-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 16px;
+        }
+        .achievement-card {
+        background: var(--bg-card);
+        border: 2px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        text-align: center;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+        }
+        .achievement-card.earned {
+        border-color: #FFD700;
+        background: linear-gradient(135deg, var(--bg-card), #FFFBEA);
+        }
+        [data-theme="dark"] .achievement-card.earned {
+        background: linear-gradient(135deg, var(--bg-card), #2A2500);
+        }
+        .achievement-card.locked { opacity: 0.5; }
+        .achievement-emoji { font-size: 44px; margin-bottom: 12px; display: block; }
+        .achievement-name  { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+        .achievement-desc  { font-size: 12px; color: var(--text-muted); }
+        .achievement-card.earned::after {
+        content: '✓';
+        position: absolute;
+        top: 12px; right: 12px;
+        width: 24px; height: 24px;
+        background: #FFD700;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 900;
+        }
+        .progress-section {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 24px;
+        }
+        .xp-bar {
+        height: 12px;
+        background: var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 12px 0 8px;
+        }
+        .xp-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #FFD700, #FFA500);
+        border-radius: 6px;
+        transition: width 1s ease;
+        }
+    </style>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item active"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>Achievements</h1>
+            <p>Your security milestones and rewards</p>
+        </div>
+        <div class="topbar-right">
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+
+        <!-- XP Progress -->
+        <div class="progress-section">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+            <div>
+                <div style="font-size:18px; font-weight:800">Security Level <span id="level-num" style="color:#FFD700">1</span></div>
+                <div style="font-size:13px; color:var(--text-muted)" id="xp-text">0 / 100 XP</div>
+            </div>
+            <div style="font-size:40px" id="level-emoji">🌱</div>
+            </div>
+            <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+            <div style="font-size:12px; color:var(--text-muted)" id="earned-count">0 achievements earned</div>
+        </div>
+
+        <!-- Achievements Grid -->
+        <div class="achievements-grid" id="achievements-grid">
+            <div class="loading-overlay"><div class="spinner"></div></div>
+        </div>
+
+        </div>
+    </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    const ACHIEVEMENTS = [
+        { id: 'first_password',  emoji: '🔑', name: 'First Key',        desc: 'Save your first password',              xp: 10,  check: (s) => s.total >= 1 },
+        { id: 'five_passwords',  emoji: '🗝️', name: 'Key Collector',    desc: 'Save 5 passwords',                      xp: 20,  check: (s) => s.total >= 5 },
+        { id: 'ten_passwords',   emoji: '🔐', name: 'Vault Builder',     desc: 'Save 10 passwords',                     xp: 30,  check: (s) => s.total >= 10 },
+        { id: 'all_strong',      emoji: '💪', name: 'Iron Vault',        desc: 'All passwords are strong',              xp: 50,  check: (s) => s.total > 0 && s.weak === 0 && s.medium === 0 },
+        { id: 'score_50',        emoji: '⭐', name: 'Getting Secure',    desc: 'Reach a security score of 50',          xp: 25,  check: (s) => s.security_score >= 50 },
+        { id: 'score_80',        emoji: '🌟', name: 'Security Pro',      desc: 'Reach a security score of 80',          xp: 50,  check: (s) => s.security_score >= 80 },
+        { id: 'score_100',       emoji: '🏆', name: 'Fort Knox',         desc: 'Achieve a perfect security score',      xp: 100, check: (s) => s.security_score === 100 },
+        { id: 'no_weak',         emoji: '🛡️', name: 'No Weak Links',    desc: 'Have zero weak passwords',              xp: 40,  check: (s) => s.total > 0 && s.weak === 0 },
+        { id: 'favorites',       emoji: '⭐', name: 'Starred',           desc: 'Mark a password as favorite',           xp: 10,  check: (s) => s.favorites >= 1 },
+        { id: 'twenty_passwords',emoji: '🏰', name: 'Password Master',  desc: 'Save 20 passwords',                     xp: 60,  check: (s) => s.total >= 20 },
+    ];
+
+    async function loadAchievements() {
+        const stats = await PasswordsAPI.stats();
+        if (!stats.ok) return;
+
+        const s = stats;
+        const earned = ACHIEVEMENTS.filter(a => a.check(s));
+        const totalXP = earned.reduce((sum, a) => sum + a.xp, 0);
+
+        // Level calculation
+        const level = Math.floor(totalXP / 100) + 1;
+        const xpInLevel = totalXP % 100;
+        const levelEmojis = ['🌱','🌿','⚡','🔥','💎','👑'];
+        document.getElementById('level-num').textContent  = level;
+        document.getElementById('xp-text').textContent    = `${totalXP} XP total`;
+        document.getElementById('level-emoji').textContent= levelEmojis[Math.min(level - 1, 5)];
+        document.getElementById('earned-count').textContent = `${earned.length} / ${ACHIEVEMENTS.length} achievements earned`;
+        setTimeout(() => { document.getElementById('xp-fill').style.width = `${xpInLevel}%`; }, 100);
+
+        // Render
+        document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => {
+        const isEarned = a.check(s);
+        return `
+            <div class="achievement-card ${isEarned ? 'earned' : 'locked'}">
+            <span class="achievement-emoji">${a.emoji}</span>
+            <div class="achievement-name">${a.name}</div>
+            <div class="achievement-desc">${a.desc}</div>
+            <div style="margin-top:10px">
+                <span class="badge ${isEarned ? 'badge-success' : ''}" style="${!isEarned ? 'background:var(--bg-primary); color:var(--text-muted)' : ''}">
+                ${isEarned ? `+${a.xp} XP ✓` : `${a.xp} XP — Locked`}
+                </span>
+            </div>
+            </div>`;
+        }).join('');
+    }
+
+    loadAchievements();
+    </script>
+    </body>
+    </html>

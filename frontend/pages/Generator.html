@@ -1,0 +1,342 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — Password Generator</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    <style>
+        .generator-card {
+        max-width: 640px;
+        margin: 0 auto;
+        }
+        .generated-password {
+        background: var(--bg-primary);
+        border: 2px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px 24px;
+        font-family: 'Courier New', monospace;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--blue);
+        letter-spacing: 2px;
+        word-break: break-all;
+        text-align: center;
+        margin-bottom: 16px;
+        min-height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: var(--transition);
+        }
+        .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+        }
+        .slider-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        min-width: 60px;
+        }
+        input[type="range"] {
+        flex: 1;
+        accent-color: var(--blue);
+        height: 6px;
+        cursor: pointer;
+        }
+        .slider-value {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--blue);
+        min-width: 36px;
+        text-align: right;
+        }
+        .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+        }
+        .toggle-row:last-child { border-bottom: none; }
+        .toggle-info { display: flex; flex-direction: column; }
+        .toggle-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .toggle-example { font-size: 11px; color: var(--text-muted); font-family: monospace; margin-top: 2px; }
+        .toggle-switch {
+        position: relative;
+        width: 44px; height: 24px;
+        }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+        position: absolute;
+        inset: 0;
+        background: var(--border);
+        border-radius: 24px;
+        cursor: pointer;
+        transition: var(--transition);
+        }
+        .toggle-slider::before {
+        content: '';
+        position: absolute;
+        width: 18px; height: 18px;
+        left: 3px; top: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: var(--transition);
+        }
+        input:checked + .toggle-slider { background: var(--blue); }
+        input:checked + .toggle-slider::before { transform: translateX(20px); }
+        .strength-display {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 20px;
+        border-radius: var(--radius-sm);
+        margin-bottom: 20px;
+        }
+        .history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: var(--bg-primary);
+        border-radius: var(--radius-sm);
+        margin-bottom: 8px;
+        font-family: monospace;
+        font-size: 13px;
+        }
+    </style>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item active"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>Password Generator</h1>
+            <p>Generate strong, random passwords instantly</p>
+        </div>
+        <div class="topbar-right">
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+        <div class="generator-card">
+
+            <!-- Generated Password Display -->
+            <div class="card" style="margin-bottom:20px">
+            <div class="generated-password" id="generated-pwd">Click Generate!</div>
+
+            <!-- Strength Display -->
+            <div class="strength-display" id="strength-display" style="display:none">
+                <div style="flex:1">
+                <div class="strength-bar" style="margin-bottom:6px">
+                    <div class="strength-fill" id="gen-strength-fill"></div>
+                </div>
+                <span class="strength-label" id="gen-strength-label"></span>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px">
+                <button class="btn btn-primary btn-lg" style="flex:2" onclick="generatePassword()">
+                <i class="fas fa-sync-alt"></i> Generate
+                </button>
+                <button class="btn btn-ghost btn-lg" style="flex:1" onclick="copyGenerated()">
+                <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            </div>
+
+            <!-- Settings Card -->
+            <div class="card" style="margin-bottom:20px">
+            <div class="card-title" style="margin-bottom:20px">Generator Settings</div>
+
+            <!-- Length Slider -->
+            <div class="slider-row">
+                <span class="slider-label">Length</span>
+                <input type="range" id="length-slider" min="6" max="64" value="16" oninput="updateLength(this.value); generatePassword()"/>
+                <span class="slider-value" id="length-value">16</span>
+            </div>
+
+            <!-- Toggles -->
+            <div class="toggle-row">
+                <div class="toggle-info">
+                <span class="toggle-title">Uppercase Letters</span>
+                <span class="toggle-example">A B C D E F...</span>
+                </div>
+                <label class="toggle-switch">
+                <input type="checkbox" id="opt-upper" checked onchange="generatePassword()"/>
+                <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                <span class="toggle-title">Lowercase Letters</span>
+                <span class="toggle-example">a b c d e f...</span>
+                </div>
+                <label class="toggle-switch">
+                <input type="checkbox" id="opt-lower" checked onchange="generatePassword()"/>
+                <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                <span class="toggle-title">Numbers</span>
+                <span class="toggle-example">0 1 2 3 4 5...</span>
+                </div>
+                <label class="toggle-switch">
+                <input type="checkbox" id="opt-numbers" checked onchange="generatePassword()"/>
+                <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                <span class="toggle-title">Special Characters</span>
+                <span class="toggle-example">! @ # $ % ^ &...</span>
+                </div>
+                <label class="toggle-switch">
+                <input type="checkbox" id="opt-special" checked onchange="generatePassword()"/>
+                <span class="toggle-slider"></span>
+                </label>
+            </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+            <div class="card-header">
+                <div class="card-title">Recent Generations</div>
+                <button class="btn btn-ghost btn-sm" onclick="clearHistory()">Clear</button>
+            </div>
+            <div id="history-list">
+                <p class="text-muted" style="font-size:13px">Generated passwords will appear here.</p>
+            </div>
+            </div>
+
+        </div>
+        </div>
+    </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    let history = [];
+    let currentPassword = '';
+
+    function updateLength(val) {
+        document.getElementById('length-value').textContent = val;
+    }
+
+    function generatePassword() {
+        const length  = parseInt(document.getElementById('length-slider').value);
+        const upper   = document.getElementById('opt-upper').checked;
+        const lower   = document.getElementById('opt-lower').checked;
+        const numbers = document.getElementById('opt-numbers').checked;
+        const special = document.getElementById('opt-special').checked;
+
+        let chars = '';
+        if (upper)   chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        if (lower)   chars += 'abcdefghijklmnopqrstuvwxyz';
+        if (numbers) chars += '0123456789';
+        if (special) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+        if (!chars) { showToast('Select at least one character type.', 'warning'); return; }
+
+        let pwd = '';
+        const arr = new Uint32Array(length);
+        crypto.getRandomValues(arr);
+        for (let i = 0; i < length; i++) {
+        pwd += chars[arr[i] % chars.length];
+        }
+
+        currentPassword = pwd;
+        document.getElementById('generated-pwd').textContent = pwd;
+
+        // Strength
+        let score = 0;
+        if (pwd.length >= 8)  score++;
+        if (pwd.length >= 12) score++;
+        if (pwd.length >= 16) score++;
+        if (/[A-Z]/.test(pwd)) score++;
+        if (/[a-z]/.test(pwd)) score++;
+        if (/[0-9]/.test(pwd)) score++;
+        if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+        const level = score <= 3 ? 'weak' : score <= 5 ? 'medium' : 'strong';
+
+        const display = document.getElementById('strength-display');
+        display.style.display = 'flex';
+        display.style.background = level === 'strong' ? 'var(--success-light)' : level === 'medium' ? 'var(--warning-light)' : 'var(--danger-light)';
+        document.getElementById('gen-strength-fill').className = `strength-fill ${level}`;
+        document.getElementById('gen-strength-label').className = `strength-label ${level}`;
+        document.getElementById('gen-strength-label').textContent = level.charAt(0).toUpperCase() + level.slice(1) + ' Password';
+
+        // Add to history
+        history.unshift({ pwd, level });
+        if (history.length > 5) history.pop();
+        renderHistory();
+    }
+
+    function copyGenerated() {
+        if (!currentPassword) { showToast('Generate a password first!', 'warning'); return; }
+        copyToClipboard(currentPassword);
+    }
+
+    function renderHistory() {
+        const el = document.getElementById('history-list');
+        if (!history.length) { el.innerHTML = '<p class="text-muted" style="font-size:13px">No history yet.</p>'; return; }
+        el.innerHTML = history.map(h => `
+        <div class="history-item">
+            <span style="color:var(--text-primary); flex:1; word-break:break-all">${h.pwd}</span>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:12px">
+            <span class="badge badge-${h.level === 'strong' ? 'success' : h.level === 'medium' ? 'warning' : 'danger'}">${h.level}</span>
+            <button class="action-btn" onclick="copyToClipboard('${h.pwd}')"><i class="fas fa-copy"></i></button>
+            </div>
+        </div>`).join('');
+    }
+
+    function clearHistory() {
+        history = [];
+        renderHistory();
+    }
+
+    // Generate on load
+    // generatePassword();
+    </script>
+    </body>
+    </html>

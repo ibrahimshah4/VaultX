@@ -1,0 +1,405 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>VaultX — My Vault</title>
+    <link rel="stylesheet" href="../css/style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+    </head>
+    <body>
+    <div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+        <span class="logo-icon">🔐</span>
+        <div class="logo-text">Vault<span>X</span></div>
+        </div>
+        <nav class="sidebar-nav">
+        <div class="nav-section-title">Main</div>
+        <a href="dashboard.html"    class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="vault.html"        class="nav-item active"><i class="fas fa-key"></i> My Vault</a>
+        <a href="generator.html"    class="nav-item"><i class="fas fa-dice"></i> Generator</a>
+        <div class="nav-section-title">Security</div>
+        <a href="analysis.html"     class="nav-item"><i class="fas fa-brain"></i> Analysis</a>
+        <a href="audit.html"        class="nav-item"><i class="fas fa-list-alt"></i> Audit Log</a>
+        <a href="achievements.html" class="nav-item"><i class="fas fa-trophy"></i> Achievements</a>
+        <div class="nav-section-title">Info</div>
+        <a href="trust.html"        class="nav-item"><i class="fas fa-shield-alt"></i> Trust Center</a>
+        <a href="settings.html"     class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+        <div class="user-info">
+            <div class="user-avatar" id="sidebar-avatar">I</div>
+            <div>
+            <div class="user-name" id="sidebar-username">Loading...</div>
+            <div class="user-role" id="sidebar-role">user</div>
+            </div>
+        </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="topbar">
+        <div class="topbar-left">
+            <h1>My Vault</h1>
+            <p id="vault-count">Loading passwords...</p>
+        </div>
+        <div class="topbar-right">
+            <button class="btn btn-primary" onclick="openModal()">
+            <i class="fas fa-plus"></i> Add Password
+            </button>
+            <button class="topbar-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+            <button class="topbar-btn" onclick="AuthAPI.logout()"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        </div>
+
+        <div class="page-content">
+
+        <!-- Phase 7 Feature Toolbar -->
+        <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="runBreachCheck()">
+            <i class="fas fa-shield-virus"></i> Breach Check
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="exportVault()">
+            <i class="fas fa-file-export"></i> Export
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="importVault()">
+            <i class="fas fa-file-import"></i> Import
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="generateAndFill()">
+            <i class="fas fa-magic"></i> Quick Generate
+            </button>
+        </div>
+
+        <!-- Search -->
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input class="search-input" id="search-input"
+            placeholder="Search by platform or username..."
+            oninput="handleSearch(this.value)"/>
+            <button class="btn btn-ghost btn-sm" onclick="clearSearch()">Clear</button>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="filter-tab active" onclick="filterBy(null, this)">All</button>
+            <button class="filter-tab" onclick="filterBy('strong', this)">✅ Strong</button>
+            <button class="filter-tab" onclick="filterBy('medium', this)">🟡 Medium</button>
+            <button class="filter-tab" onclick="filterBy('weak', this)">⚠️ Weak</button>
+            <button class="filter-tab" onclick="filterBy('favorite', this)">⭐ Favorites</button>
+        </div>
+
+        <!-- Vault Grid -->
+        <div class="vault-grid" id="vault-grid">
+            <div class="loading-overlay"><div class="spinner"></div></div>
+        </div>
+        </div>
+    </main>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+    <div class="modal">
+        <div class="modal-header">
+        <div class="modal-title" id="modal-title">Add New Password</div>
+        <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <input type="hidden" id="edit-id"/>
+        <div id="duplicate-warning" class="alert alert-warning" style="display:none"></div>
+        <div class="form-group">
+        <label class="form-label">Platform Name *</label>
+        <input type="text" id="f-platform" class="form-control"
+            placeholder="e.g. Google, Facebook"
+            oninput="loadSmartSuggestions(this.value)"/>
+        </div>
+        <div id="smart-suggestions" style="display:none; margin-bottom:16px">
+        <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:8px">
+            💡 Suggested strong passwords:
+        </div>
+        <div id="suggestions-list"></div>
+        </div>
+        <div class="form-group">
+        <label class="form-label">Website URL</label>
+        <input type="text" id="f-url" class="form-control" placeholder="e.g. google.com"/>
+        </div>
+        <div class="form-group">
+        <label class="form-label">Username / Email </label>
+        <input type="text" id="f-username" class="form-control" placeholder="Your login email or username"/>
+        </div>
+        <div class="form-group">
+        <label class="form-label">Password *</label>
+        <div class="input-group">
+            <input type="password" id="f-password" class="form-control"
+            placeholder="Enter password"
+            oninput="liveStrength(this.value); checkDuplicate(this.value)"/>
+            <button class="input-group-btn" onclick="togglePassField()">
+            <i class="fas fa-eye" id="pass-eye"></i>
+            </button>
+        </div>
+        <div style="display:flex; justify-content:flex-end; margin-top:6px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="quickFillPassword()">
+            <i class="fas fa-dice"></i> Generate Strong
+            </button>
+        </div>
+        <div class="strength-meter" id="modal-strength" style="margin-top:8px; display:none">
+            <div class="strength-bar"><div class="strength-fill" id="modal-fill"></div></div>
+            <span class="strength-label" id="modal-label"></span>
+        </div>
+        </div>
+        <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="f-category" class="form-control">
+            <option value="">— Select Category —</option>
+        </select>
+        </div>
+        <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea id="f-notes" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:8px">
+        <button class="btn btn-ghost" style="flex:1" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:2" id="save-btn" onclick="savePassword()">
+            <i class="fas fa-save"></i> Save Password
+        </button>
+        </div>
+    </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/features.js"></script>
+    <script>
+    if (!requireLogin()) throw new Error();
+    loadUserInfo();
+
+    let allPasswords = [];
+
+    async function loadVault() {
+        const [pwRes, catRes] = await Promise.all([PasswordsAPI.getAll(), apiFetch('/categories')]);
+        if (pwRes.ok) {
+        allPasswords = pwRes.entries || [];
+        renderCards(allPasswords);
+        document.getElementById('vault-count').textContent = `${allPasswords.length} password${allPasswords.length !== 1 ? 's' : ''} saved`;
+        }
+        if (catRes.ok) {
+        const sel = document.getElementById('f-category');
+        sel.innerHTML = '<option value="">— Select Category —</option>';
+        (catRes.categories || []).forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id; opt.textContent = `${c.icon} ${c.name}`;
+            sel.appendChild(opt);
+        });
+        }
+    }
+
+    function renderCards(entries) {
+        const grid = document.getElementById('vault-grid');
+        if (!entries.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">🔑</div>
+            <div class="empty-title">No passwords found</div>
+            <div class="empty-desc">Add your first password to get started</div>
+            <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Add Password</button>
+        </div>`;
+        return;
+        }
+        grid.innerHTML = entries.map(p => {
+        const color = getPlatformColor(p.platform);
+        return `
+            <div class="password-card strength-${p.password_strength}" id="card-${p.id}">
+            <div class="password-card-header">
+                <div class="platform-info">
+                <div class="platform-icon" style="background:linear-gradient(135deg,${color},${color}99)">${getPlatformInitial(p.platform)}</div>
+                <div>
+                    <div class="platform-name">${p.platform}</div>
+                    <div class="platform-url">${p.site_url || p.username_email}</div>
+                </div>
+                </div>
+                <div class="card-actions">
+                <button class="action-btn fav ${p.is_favorite ? 'active' : ''}" onclick="toggleFav(${p.id}, this)"><i class="fas fa-star"></i></button>
+                <button class="action-btn" onclick="openEdit(${p.id})"><i class="fas fa-edit"></i></button>
+                <button class="action-btn danger" onclick="deleteEntry(${p.id})"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+            <div class="password-field">
+                <span class="password-masked" id="pw-display-${p.id}">••••••••</span>
+                <button class="action-btn" onclick="revealPassword('${p.password}', ${p.id})"><i class="fas fa-eye"></i></button>
+            </div>
+            <div class="password-card-footer">
+                <span class="category-badge">${p.category_icon || '🔑'} ${p.category_name || 'Uncategorized'}</span>
+                <button class="copy-btn" id="copy-${p.id}" onclick="copyPassword('${p.password}', ${p.id})">
+                <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            </div>`;
+        }).join('');
+    }
+
+    let searchTimer;
+    function handleSearch(q) {
+        clearTimeout(searchTimer);
+        if (!q.trim()) { renderCards(allPasswords); return; }
+        searchTimer = setTimeout(async () => {
+        const res = await PasswordsAPI.search(q);
+        if (res.ok) renderCards(res.entries);
+        }, 300);
+    }
+
+    function clearSearch() {
+        document.getElementById('search-input').value = '';
+        renderCards(allPasswords);
+    }
+
+    function filterBy(filter, btn) {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        if (!filter) { renderCards(allPasswords); return; }
+        if (filter === 'favorite') { renderCards(allPasswords.filter(p => p.is_favorite)); return; }
+        renderCards(allPasswords.filter(p => p.password_strength === filter));
+    }
+
+    function revealPassword(pwd, id) {
+        const el = document.getElementById(`pw-display-${id}`);
+        const showing = el.classList.contains('password-text');
+        el.className = showing ? 'password-masked' : 'password-text';
+        el.textContent = showing ? '••••••••' : pwd;
+    }
+
+    async function copyPassword(pwd, id) {
+        await copyToClipboard(pwd, 'Password');
+        const btn = document.getElementById(`copy-${id}`);
+        btn.classList.add('copied');
+        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 2000);
+    }
+
+    async function toggleFav(id, btn) {
+        const res = await PasswordsAPI.favorite(id);
+        if (res.ok) { btn.classList.toggle('active'); showToast(res.message, 'success'); }
+    }
+
+    async function deleteEntry(id) {
+        if (!confirm('Delete this password? This cannot be undone.')) return;
+        const res = await PasswordsAPI.delete(id);
+        if (res.ok) { allPasswords = allPasswords.filter(p => p.id !== id); renderCards(allPasswords); showToast('Deleted.', 'success'); }
+    }
+
+    function openModal(data = null) {
+        document.getElementById('modal-title').textContent = data ? 'Edit Password' : 'Add New Password';
+        document.getElementById('edit-id').value = data?.id || '';
+        document.getElementById('f-platform').value = data?.platform || '';
+        document.getElementById('f-url').value = data?.site_url || '';
+        document.getElementById('f-username').value = data?.username_email || '';
+        document.getElementById('f-password').value = data?.password || '';
+        document.getElementById('f-category').value = data?.category_id || '';
+        document.getElementById('f-notes').value = data?.notes || '';
+        document.getElementById('duplicate-warning').style.display = 'none';
+        document.getElementById('smart-suggestions').style.display = 'none';
+        document.getElementById('modal-strength').style.display = 'none';
+        document.getElementById('modal-overlay').classList.add('active');
+    }
+
+    function openEdit(id) { const e = allPasswords.find(p => p.id === id); if (e) openModal(e); }
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+    function closeModalOutside(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+    function togglePassField() {
+        const input = document.getElementById('f-password');
+        const eye = document.getElementById('pass-eye');
+        const isPass = input.type === 'password';
+        input.type = isPass ? 'text' : 'password';
+        eye.className = `fas fa-eye${isPass ? '-slash' : ''}`;
+    }
+
+    function liveStrength(pwd) {
+        const meter = document.getElementById('modal-strength');
+        const fill = document.getElementById('modal-fill');
+        const label = document.getElementById('modal-label');
+        if (!pwd) { meter.style.display = 'none'; return; }
+        meter.style.display = 'block';
+        let score = 0;
+        if (pwd.length >= 8) score++;
+        if (pwd.length >= 12) score++;
+        if (/[A-Z]/.test(pwd)) score++;
+        if (/[0-9]/.test(pwd)) score++;
+        if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+        const level = score <= 2 ? 'weak' : score <= 3 ? 'medium' : 'strong';
+        fill.className = `strength-fill ${level}`;
+        label.className = `strength-label ${level}`;
+        label.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+    }
+
+    function checkDuplicate(pwd) {
+        const editId = document.getElementById('edit-id').value;
+        const warning = document.getElementById('duplicate-warning');
+        const check = checkForDuplicates(pwd, allPasswords, editId);
+        warning.style.display = check.isDuplicate ? 'flex' : 'none';
+        warning.textContent = check.isDuplicate ? check.message : '';
+    }
+
+    function quickFillPassword() {
+        const pwd = generateStrongPassword(16);
+        document.getElementById('f-password').value = pwd;
+        liveStrength(pwd);
+        showToast('Strong password generated!', 'success');
+    }
+
+    function generateAndFill() { openModal(); setTimeout(() => quickFillPassword(), 100); }
+
+    let suggTimer;
+    async function loadSmartSuggestions(platform) {
+        clearTimeout(suggTimer);
+        const container = document.getElementById('smart-suggestions');
+        if (!platform || platform.length < 3) { container.style.display = 'none'; return; }
+        suggTimer = setTimeout(async () => {
+        const suggestions = await getSmartSuggestions(platform);
+        if (!suggestions.length) { container.style.display = 'none'; return; }
+        container.style.display = 'block';
+        document.getElementById('suggestions-list').innerHTML = suggestions.slice(0, 3).map(s => `
+            <div style="display:flex; align-items:center; justify-content:space-between;
+            padding:8px 12px; background:var(--bg-primary); border-radius:6px;
+            border:1px solid var(--border); margin-bottom:6px">
+            <code style="font-size:12px; color:var(--blue)">${s.password}</code>
+            <div style="display:flex; gap:6px; align-items:center">
+                <span class="badge badge-success">${s.strength}</span>
+                <button class="action-btn" onclick="useSuggestion('${s.password}')"><i class="fas fa-arrow-right"></i></button>
+            </div>
+            </div>`).join('');
+        }, 500);
+    }
+
+    function useSuggestion(pwd) {
+        document.getElementById('f-password').value = pwd;
+        liveStrength(pwd);
+        document.getElementById('smart-suggestions').style.display = 'none';
+        showToast('Password suggestion applied!', 'success');
+    }
+
+    async function savePassword() {
+        const id = document.getElementById('edit-id').value;
+        const platform = document.getElementById('f-platform').value.trim();
+        const url = document.getElementById('f-url').value.trim();
+        const username = document.getElementById('f-username').value.trim();
+        const password = document.getElementById('f-password').value;
+        const category = document.getElementById('f-category').value;
+        const notes = document.getElementById('f-notes').value.trim();
+
+        if (!platform || !username || !password) { showToast('Platform, username, and password are required.', 'error'); return; }
+
+        const btn = document.getElementById('save-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+        const data = { platform, site_url: url, username_email: username, password, category_id: category || null, notes };
+        const res = id ? await PasswordsAPI.update(id, data) : await PasswordsAPI.create(data);
+
+        if (res.ok) { showToast(res.message, 'success'); closeModal(); await loadVault(); }
+        else { showToast(res.message || 'Failed to save.', 'error'); }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Save Password';
+    }
+
+    loadVault();
+    </script>
+    </body>
+    </html>
