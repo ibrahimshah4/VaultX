@@ -268,6 +268,25 @@
     border-color: var(--blue);
     }
 
+    .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 90;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .sidebar-backdrop.visible {
+    opacity: 1;
+    visibility: visible;
+    }
+
+    #mobile-sidebar-btn {
+    display: none;
+    }
+
     /* ── Page Content ─────────────────────────────────────────── */
     .page-content {
     padding: 32px;
@@ -986,13 +1005,15 @@
 
     /* ── Responsive ───────────────────────────────────────────── */
     @media (max-width: 768px) {
-    .sidebar { transform: translateX(-100%); }
+    .sidebar { transform: translateX(-100%); width: 260px; }
     .sidebar.open { transform: translateX(0); }
     .main-content { margin-left: 0; }
     .page-content { padding: 16px; }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .vault-grid { grid-template-columns: 1fr; }
     .topbar { padding: 0 16px; }
+    .topbar-right { gap: 8px; }
+    #mobile-sidebar-btn { display: inline-flex; }
     }
 
     /* ── Utility Classes ──────────────────────────────────────── */

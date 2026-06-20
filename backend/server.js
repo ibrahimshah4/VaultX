@@ -13,9 +13,7 @@
     const express = require('express'); // The web framework
     const cors    = require('cors');    // Allows frontend to talk to backend
     const path    = require('path');    // Built-in Node.js module for file paths
-
-    // --- Import database (creates all tables on first run) ---
-    const db = require('./database');
+const fs      = require('fs');      // Used to check for existing static files
 
     // --- Import session cleanup utility ---
     const { cleanExpiredSessions } = require('./db/sessions');
@@ -51,6 +49,25 @@
 
     // 4. Static File Serving
     app.use(express.static(path.join(__dirname, '../frontend')));
+
+    // Serve login page at root URL
+    app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../frontend/pages/index.html'));
+    });
+
+    // Serve login page when an old login URL is requested
+    app.get('/pages/login.html', (req, res) => {
+    res.sendFile(path.join(__dirname, '../frontend/pages/index.html'));
+    });
+
+    // Serve existing frontend pages, or fallback to the login page for unknown page routes
+    app.get('/pages/:page', (req, res, next) => {
+    const requestedPath = path.join(__dirname, '../frontend', req.path);
+    if (fs.existsSync(requestedPath)) {
+        return res.sendFile(requestedPath);
+    }
+    res.sendFile(path.join(__dirname, '../frontend/pages/index.html'));
+    });
 
     // ============================================================
     // ROUTES

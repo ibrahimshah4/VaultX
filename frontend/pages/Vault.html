@@ -222,7 +222,7 @@
             </div>
             <div class="password-field">
                 <span class="password-masked" id="pw-display-${p.id}">••••••••</span>
-                <button class="action-btn" onclick="revealPassword('${p.password}', ${p.id})"><i class="fas fa-eye"></i></button>
+                <button class="action-btn" onclick="revealPassword(event, '${p.password}', ${p.id})"><i class="fas fa-eye"></i></button>
             </div>
             <div class="password-card-footer">
                 <span class="category-badge">${p.category_icon || '🔑'} ${p.category_name || 'Uncategorized'}</span>
@@ -257,7 +257,9 @@
         renderCards(allPasswords.filter(p => p.password_strength === filter));
     }
 
-    function revealPassword(pwd, id) {
+    function revealPassword(event, pwd, id) {
+        event.stopPropagation();
+        event.preventDefault();
         const el = document.getElementById(`pw-display-${id}`);
         const showing = el.classList.contains('password-text');
         el.className = showing ? 'password-masked' : 'password-text';

@@ -60,7 +60,7 @@
         Auth.removeToken();
         Auth.removeUser();
         if (!window.location.pathname.includes('login')) {
-            window.location.href = '/pages/login.html';
+            window.location.href = '/pages/index.html';
         }
         return { error: true, message: data.message };
         }
@@ -93,7 +93,7 @@
         await apiFetch('/auth/logout', { method: 'POST' });
         Auth.removeToken();
         Auth.removeUser();
-        window.location.href = '/pages/login.html';
+        window.location.href = '/pages/index.html';
     },
 
     me       : () => apiFetch('/auth/me'),
@@ -196,7 +196,7 @@
     // Guard: redirect to login if not authenticated
     function requireLogin() {
     if (!Auth.isLoggedIn()) {
-        window.location.href = '/pages/login.html';
+        window.location.href = '/pages/index.html';
         return false;
     }
     return true;
@@ -217,6 +217,43 @@
         item.classList.toggle('active', item.dataset.page === page);
     });
     }
+
+    function toggleMobileSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+    const backdrop = document.getElementById('sidebar-backdrop');
+    sidebar.classList.toggle('open');
+    if (sidebar.classList.contains('open')) {
+        if (!backdrop) {
+        const overlay = document.createElement('div');
+        overlay.id = 'sidebar-backdrop';
+        overlay.className = 'sidebar-backdrop visible';
+        overlay.onclick = toggleMobileSidebar;
+        document.body.appendChild(overlay);
+        } else {
+        backdrop.classList.add('visible');
+        }
+    } else {
+        if (backdrop) backdrop.classList.remove('visible');
+    }
+    }
+
+    function initMobileSidebarButton() {
+    const topbarRight = document.querySelector('.topbar .topbar-right');
+    if (!topbarRight) return;
+    if (document.getElementById('mobile-sidebar-btn')) return;
+
+    const button = document.createElement('button');
+    button.id = 'mobile-sidebar-btn';
+    button.className = 'topbar-btn';
+    button.type = 'button';
+    button.title = 'Open menu';
+    button.innerHTML = '<i class="fas fa-bars"></i>';
+    button.onclick = toggleMobileSidebar;
+    topbarRight.prepend(button);
+    }
+
+    window.addEventListener('load', initMobileSidebarButton);
 
     // Load user info into sidebar
     function loadUserInfo() {
